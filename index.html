@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام الدفع بالكريبتو - المرحلة الأولى</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #273549;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #22c55e;
+    --accent-dark: #16a34a;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 0 20px;
+  }
+  header h1 { font-size: 20px; }
+  header .net {
+    background: var(--card2); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 20px; font-size: 13px; color: var(--muted);
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 16px; margin-bottom: 14px; color: var(--text); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 6px; }
+  input, textarea {
+    width: 100%; padding: 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--card2);
+    color: var(--text); font-size: 15px; font-family: inherit;
+  }
+  input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  button {
+    cursor: pointer; border: none; border-radius: 10px;
+    padding: 12px 18px; font-size: 15px; font-family: inherit; font-weight: 600;
+  }
+  .btn-primary { background: var(--accent); color: #052e16; width: 100%; margin-top: 14px; }
+  .btn-primary:hover { background: var(--accent-dark); color: #fff; }
+  .btn-small { padding: 7px 12px; font-size: 13px; border-radius: 8px; }
+  .btn-confirm { background: var(--accent); color: #052e16; }
+  .btn-copy { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  .btn-del { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  .stats { display: flex; gap: 10px; margin-bottom: 16px; }
+  .stat {
+    flex: 1; background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; text-align: center;
+  }
+  .stat .num { font-size: 22px; font-weight: 700; }
+  .stat .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: right; color: var(--muted); font-size: 12px; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .badge-pending { background: rgba(245,158,11,.15); color: var(--warn); }
+  .badge-paid { background: rgba(34,197,94,.15); color: var(--accent); }
+  .badge-expired { background: rgba(239,68,68,.15); color: var(--danger); }
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 0; font-size: 14px; }
+  /* صفحة الدفع */
+  .pay-amount { font-size: 34px; font-weight: 800; text-align: center; margin: 6px 0 2px; }
+  .pay-token { text-align: center; color: var(--muted); margin-bottom: 18px; }
+  .qr-box {
+    background: #fff; border-radius: 14px; padding: 16px;
+    width: 230px; margin: 0 auto 18px;
+  }
+  .qr-box canvas, .qr-box img { display: block; width: 100%; height: auto; }
+  .addr-row { display: flex; gap: 8px; align-items: center; }
+  .addr-row input { font-family: monospace; font-size: 13px; direction: ltr; text-align: left; }
+  .warn-box {
+    background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.4);
+    border-radius: 10px; padding: 12px; font-size: 13px; color: var(--warn);
+    margin-top: 14px; line-height: 1.7;
+  }
+  .status-line { text-align: center; margin-top: 16px; font-size: 15px; }
+  .ref-line { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #052e16; padding: 10px 22px;
+    border-radius: 24px; font-size: 14px; font-weight: 600;
+    display: none; z-index: 99;
+  }
+  .back-link { color: var(--muted); font-size: 13px; text-decoration: none; display: inline-block; margin-bottom: 12px; }
+  .back-link:hover { color: var(--text); }
+  @media (max-width: 560px) {
+    table { font-size: 12px; }
+    .btn-small { padding: 6px 9px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast">تم النسخ</div>
+
+<script src="qrcode.min.js"></script>
+<script src="config.js"></script>
+<script>
+"use strict";
+
+// ---------- تخزين الطلبات (محلى على المتصفح) ----------
+const STORE_KEY = "cryptopay_orders_v1";
+
+function loadOrders() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch (e) { return []; }
+}
+function saveOrders(orders) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(orders));
+}
+function genId() {
+  return "ORD-" + Date.now().toString(36).toUpperCase() + "-" +
+         Math.random().toString(36).slice(2, 6).toUpperCase();
+}
+function fmtDate(ts) {
+  return new Date(ts).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" });
+}
+function orderStatus(o) {
+  if (o.status === "paid") return "paid";
+  const ageMin = (Date.now() - o.created) / 60000;
+  if (ageMin > (CONFIG.paymentWindowMinutes || 60)) return "expired";
+  return "pending";
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg || "تم النسخ";
+  t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 1800);
+}
+function copyText(text, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast(msg));
+  } else {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy");
+    document.body.removeChild(ta); toast(msg);
+  }
+}
+function payLink(id) {
+  const o = loadOrders().find(x => x.id === id);
+  const base = location.href.split("#")[0];
+  let url = base + "#/pay/" + encodeURIComponent(id);
+  if (o) {
+    // بيانات الطلب بتتحط فى اللينك نفسه عشان صفحة الدفع تشتغل على أى جهاز
+    url += "?a=" + encodeURIComponent(o.amount) +
+           "&t=" + encodeURIComponent(o.created) +
+           "&n=" + encodeURIComponent(o.note || "");
+  }
+  return url;
+}
+
+// ---------- لوحة التحكم ----------
+function renderDashboard() {
+  const orders = loadOrders().sort((a, b) => b.created - a.created);
+  const pending = orders.filter(o => orderStatus(o) === "pending");
+  const paid = orders.filter(o => o.status === "paid");
+  const paidSum = paid.reduce((s, o) => s + Number(o.amount || 0), 0);
+
+  let rows = "";
+  for (const o of orders) {
+    const st = orderStatus(o);
+    const badge = st === "paid" ? '<span class="badge badge-paid">مدفوع</span>'
+                : st === "expired" ? '<span class="badge badge-expired">منتهى</span>'
+                : '<span class="badge badge-pending">بانتظار الدفع</span>';
+    rows += `<tr>
+      <td>${esc(o.id)}</td>
+      <td>${esc(o.amount)} ${esc(CONFIG.token)}</td>
+      <td>${esc(o.note || "-")}</td>
+      <td>${fmtDate(o.created)}</td>
+      <td>${badge}</td>
+      <td><div class="row-actions">
+        <button class="btn-small btn-copy" onclick="copyText(payLink('${esc(o.id)}'),'تم نسخ رابط الدفع')">رابط</button>
+        ${st !== "paid" ? `<button class="btn-small btn-confirm" onclick="confirmPaid('${esc(o.id)}')">تأكيد الدفع</button>` : ""}
+        <button class="btn-small btn-del" onclick="delOrder('${esc(o.id)}')">حذف</button>      </div></td>
+    </tr>`;
+  }
+
+  document.getElementById("app").innerHTML = `
+    <header>
+      <h1>لوحة تحكم الدفع</h1>
+      <span class="net">${esc(CONFIG.token)} · ${esc(CONFIG.network)}</span>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="num">${pending.length}</div><div class="lbl">بانتظار الدفع</div></div>
+      <div class="stat"><div class="num">${paid.length}</div><div class="lbl">مدفوع</div></div>
+      <div class="stat"><div class="num">${paidSum.toFixed(2)}</div><div class="lbl">إجمالى محصّل (${esc(CONFIG.token)})</div></div>
+    </div>
+
+    <div class="card">
+      <h2>طلب دفع جديد</h2>
+      <label>المبلغ (${esc(CONFIG.token)})</label>
+      <input type="number" id="amount" min="0" step="0.01" placeholder="مثال: 25.00">
+      <label>وصف الطلب / اسم العميل (اختيارى)</label>
+      <input type="text" id="note" placeholder="مثال: طلب رقم ١٢٣ - أحمد">
+      <button class="btn-primary" onclick="createOrder()">إنشاء رابط الدفع</button>
+    </div>
+
+    <div class="card">
+      <h2>الطلبات</h2>
+      ${orders.length === 0
+        ? '<div class="empty">لا توجد طلبات بعد. أنشئ أول طلب دفع من الأعلى.</div>'
+        : `<div style="overflow-x:auto"><table>
+            <thead><tr><th>المرجع</th><th>المبلغ</th><th>الوصف</th><th>التاريخ</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table></div>`}
+    </div>
+
+    <div class="card">
+      <h2>عنوان الاستقبال</h2>
+      <div class="addr-row">
+        <input type="text" readonly value="${esc(CONFIG.receivingAddress)}" onclick="this.select()">
+        <button class="btn-small btn-copy" onclick="copyText(CONFIG.receivingAddress,'تم نسخ العنوان')">نسخ</button>
+      </div>
+      <div class="warn-box">
+        تأكد دائماً من وصول المبلغ فعلياً فى المحفظة قبل الضغط على "تأكيد الدفع".
+        التأكيد هنا يدوى ولا يتحقق من البلوكشين تلقائياً (ده شغل المرحلة الثانية).
+      </div>
+    </div>
+  `;
+}
+
+function createOrder() {
+  const amount = parseFloat(document.getElementById("amount").value);
+  const note = document.getElementById("note").value.trim();
+  if (!amount || amount <= 0) { alert("اكتب مبلغ صحيح أكبر من صفر"); return; }
+  const orders = loadOrders();
+  const o = { id: genId(), amount: amount, note: note, created: Date.now(), status: "pending" };
+  orders.push(o);
+  saveOrders(orders);
+  copyText(payLink(o.id), "تم إنشاء رابط الدفع ونسخه");
+  renderDashboard();
+}
+
+function confirmPaid(id) {
+  const orders = loadOrders();
+  const o = orders.find(x => x.id === id);
+  if (!o) return;
+  if (!confirm("تأكيد استلام " + o.amount + " " + CONFIG.token + " للطلب " + id + "؟\nتأكد أنك شفت المبلغ فى المحفظة أولاً.")) return;
+  o.status = "paid";
+  o.paidAt = Date.now();
+  saveOrders(orders);
+  renderDashboard();
+}
+
+function delOrder(id) {
+  if (!confirm("حذف الطلب " + id + "؟")) return;
+  saveOrders(loadOrders().filter(x => x.id !== id));
+  renderDashboard();
+}
+
+// ---------- صفحة الدفع (اللى العميل يشوفها) ----------
+function renderPay(id, params) {
+  // الأولوية للنسخة المحلية (جهاز الأدمن: يظهر فيها الحالة الحقيقية)،
+  // ولو مش موجودة نبنى الطلب من بيانات اللينك (جهاز العميل).
+  let o = loadOrders().find(x => x.id === id);
+  if (!o && params && params.a) {
+    const amt = parseFloat(params.a);
+    if (!isNaN(amt) && amt > 0) {
+      o = { id: id, amount: amt, note: params.n || "",
+            created: parseInt(params.t, 10) || Date.now(), status: "pending", fromLink: true };
+    }
+  }
+  if (!o) {
+    document.getElementById("app").innerHTML = `
+      <a class="back-link" href="#/">← رجوع</a>
+      <div class="card"><div class="empty">الطلب ده غير موجود على هذا الجهاز.</div></div>`;
+    return;
+  }
+  const st = orderStatus(o);
+  const statusHtml = st === "paid"
+    ? '<div class="status-line" style="color:var(--accent)">✔ تم استلام الدفع. شكراً لك.</div>'
+    : st === "expired"
+    ? '<div class="status-line" style="color:var(--danger)">انتهت مهلة هذا الطلب. تواصل مع المتجر.</div>'
+    : '<div class="status-line" style="color:var(--warn)">⏳ بانتظار الدفع</div>';
+
+  document.getElementById("app").innerHTML = `
+    <header>
+      <h1>${esc(CONFIG.storeName)}</h1>
+      <span class="net">${esc(CONFIG.token)} · ${esc(CONFIG.network)}</span>
+    </header>
+    <div class="card">
+      <div class="pay-amount">${esc(o.amount)} <small>${esc(CONFIG.token)}</small></div>
+      <div class="pay-token">على شبكة Tron (${esc(CONFIG.network)})</div>
+      <div class="qr-box" id="qr"></div>
+      <label>عنوان المحفظة</label>
+      <div class="addr-row">
+        <input type="text" readonly value="${esc(CONFIG.receivingAddress)}" onclick="this.select()">
+        <button class="btn-small btn-copy" onclick="copyText(CONFIG.receivingAddress,'تم نسخ العنوان')">نسخ</button>
+      </div>
+      <div class="ref-line">مرجع الطلب: ${esc(o.id)}</div>
+      <div class="warn-box">
+        أرسل <b>${esc(o.amount)} ${esc(CONFIG.token)}</b> بالضبط على شبكة <b>${esc(CONFIG.network)}</b> فقط.
+        الإرسال على أى شبكة تانية يضيع المبلغ نهائياً.
+        بعد الإرسال، المتجر هيراجع المحفظة ويأكد طلبك.
+      </div>
+      ${statusHtml}
+    </div>
+  `;
+
+  // رسم الـ QR للعنوان
+  try {
+    const qr = qrcode(0, "M");
+    qr.addData(CONFIG.receivingAddress);
+    qr.make();
+    document.getElementById("qr").innerHTML = qr.createImgTag(5, 0);
+  } catch (e) {
+    document.getElementById("qr").innerHTML =
+      '<div style="color:#000;text-align:center;font-size:12px;padding:20px">تعذر توليد QR — انسخ العنوان يدوياً</div>';
+  }
+}
+
+// ---------- التوجيه ----------
+function route() {
+  const h = location.hash || "#/";
+  const qIndex = h.indexOf("?");
+  const path = qIndex >= 0 ? h.slice(0, qIndex) : h;
+  const params = {};
+  if (qIndex >= 0) {
+    for (const pair of h.slice(qIndex + 1).split("&")) {
+      const eq = pair.indexOf("=");
+      if (eq > 0) params[pair.slice(0, eq)] = decodeURIComponent(pair.slice(eq + 1));
+    }
+  }
+  if (path.startsWith("#/pay/")) {
+    renderPay(decodeURIComponent(path.slice(6)), params);
+  } else {
+    renderDashboard();
+  }
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
